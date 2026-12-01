@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rak Minimarket</title>
+  <meta name="description" content="Kelola stok produk dan catat penjualan tunai minimarket.">
+  <script>
+    try {
+      const savedMode = localStorage.getItem('rak-mode');
+      if (savedMode === 'light' || savedMode === 'dark') document.documentElement.dataset.mode = savedMode;
+    } catch {}
+  </script>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/operations.js" defer></script>
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <div class="wrap top-inner">
+      <a href="/" class="brand"><span class="mark" aria-hidden="true">▤</span> Rak Minimarket</a>
+      <nav aria-label="Menu aplikasi">
+        <a href="/" data-tab="" data-screen="stock-screen" id="stock-link" aria-current="page">Stok &amp; kasir</a>
+        <a href="/?tab=restok" data-tab="restok" data-screen="operations-screen">Restok</a>
+        <a href="/?tab=riwayat" data-tab="riwayat" data-screen="sales-screen" id="sales-link">Riwayat</a>
+        <a href="/?tab=dashboard" data-tab="dashboard" data-screen="dashboard-screen">Dashboard</a>
+      </nav>
+      <div class="top-tools">
+        <span class="demo">Data contoh</span>
+        <button type="button" id="theme-toggle" aria-pressed="false">Mode gelap</button>
+      </div>
+    </div>
+  </header>
+  <main class="wrap">
+    <section id="stock-screen">
+      <div class="page-title">
+        <div><h1>Stok &amp; kasir</h1><p>Cari barang, cek stok, dan catat penjualan.</p></div>
+        <button type="button" id="add-product">+ Tambah produk</button>
+      </div>
+      <div class="stock-layout">
+        <section class="surface" aria-labelledby="inventory-title">
+          <div class="section-head">
+            <div><h2 id="inventory-title">Daftar produk</h2><p id="product-count">Memuat daftar…</p></div>
+            <label class="filter compact"><span id="category-label">Kategori</span><select id="category" aria-labelledby="category-label">
+              <option value="">Semua kategori</option><option>Sembako</option><option>Makanan</option>
+              <option>Minuman</option><option>Rumah tangga</option><option>Lainnya</option>
+            </select></label>
+          </div>
+          <div class="search-row">
+            <label class="filter"><span>Cari produk</span><input id="search" type="search" placeholder="Nama produk atau SKU"></label>
+            <label class="low-filter"><input type="checkbox" id="low"> Stok ≤ 5</label>
+          </div>
+          <div class="table-scroll" tabindex="0" role="region" aria-label="Tabel stok produk">
+            <table>
+              <thead><tr><th scope="col">Produk</th><th scope="col">Kategori</th><th scope="col" class="number">Harga</th><th scope="col" class="number">Stok</th><th scope="col">Aksi</th></tr></thead>
+              <tbody id="products"><tr><td colspan="5" class="empty">Memuat produk…</td></tr></tbody>
+            </table>
+          </div>
+        </section>
+        <aside class="surface cart" aria-labelledby="cart-title">
+          <div class="section-head cart-head"><h2 id="cart-title">Keranjang</h2><span id="cart-count">0 barang</span></div>
+          <div id="cart-list"><p class="empty">Pilih produk dari daftar untuk mulai.</p></div>
+          <form id="checkout">
+            <div class="cart-total"><span>Total belanja</span><strong id="total">Rp0</strong></div>
+            <div class="cash-row">
+              <label class="filter"><span>Uang tunai (Rp)</span><input id="payment" type="number" min="0" max="10000000000000" step="1" inputmode="numeric" placeholder="0" required></label>
+              <button id="exact-cash" type="button" disabled>Bayar pas</button>
+            </div>
+            <div class="change"><span>Kembalian</span><output id="change" for="payment">Rp0</output></div>
+            <button id="pay-button" class="primary" disabled>Simpan transaksi</button>
+            <p id="checkout-error" class="error-text" role="alert" hidden></p>
+          </form>
+        </aside>
+      </div>
+    </section>
+    <section id="sales-screen" hidden>
+      <div class="page-title"><div><h1>Riwayat transaksi</h1><p>Lihat hingga 30 transaksi terakhir.</p></div></div>
+      <div class="surface sales" id="sales-list"><p class="empty">Memuat riwayat…</p></div>
+    </section>
+    <section id="operations-screen" hidden>
+      <div class="page-title">
+        <div><h1>Restok</h1><p>Terima barang dari supplier atau koreksi hasil hitung stok.</p></div>
+      </div>
+      <p id="movement-status" class="status section-status" role="status" hidden></p>
+      <div class="operation-grid">
+        <section class="surface operation" aria-labelledby="restock-title">
+          <div class="operation-head">
+            <h2 id="restock-title">Barang masuk</h2>
+            <button type="button" id="fill-restock" disabled>Isi contoh restok</button>
+          </div>
+          <form id="restock-form">
+            <div class="fields">
+              <label class="filter"><span id="restock-supplier-label">Supplier</span><select id="restock-supplier" name="supplier" aria-labelledby="restock-supplier-label" required disabled></select></label>
+              <label class="filter"><span>Nomor nota</span><input name="invoice" maxlength="60" required placeholder="SJ-001"></label>
+            </div>
+            <p id="restock-hint" class="hint" hidden></p>
+            <div id="restock-lines"></div>
+            <button id="add-line" type="button" disabled>+ Tambah baris barang</button>
+            <label class="filter note-field"><span>Catatan (opsional)</span><input name="note" maxlength="200"></label>
+            <p id="restock-error" class="error-text" role="alert" hidden></p>
+            <button type="submit" id="save-restock" class="primary" disabled>Simpan restok</button>
+          </form>
+        </section>
+        <aside class="operation-side">
+          <section class="surface operation" aria-labelledby="supplier-title">
+            <div class="operation-head"><h2 id="supplier-title">Supplier</h2><button type="button" id="add-supplier" disabled>+ Tambah supplier</button></div>
+            <div id="supplier-list"><p class="hint">Memuat supplier…</p></div>
+          </section>
+          <section class="surface operation" aria-labelledby="correction-title">
+            <h2 id="correction-title">Koreksi stok</h2>
+            <form id="correction-form">
+              <label class="filter"><span id="correction-product-label">Produk</span><select name="product" id="correction-product" aria-labelledby="correction-product-label" required disabled></select></label>
+              <p class="hint" id="correction-current">Pilih produk untuk melihat stok saat ini.</p>
+              <label class="filter"><span>Stok hasil hitung</span><input name="stock" type="number" min="0" max="999999" step="1" required></label>
+              <label class="filter"><span>Alasan koreksi</span><input name="reason" minlength="3" maxlength="160" required placeholder="Misalnya 2 botol rusak"></label>
+              <p id="correction-error" class="error-text" role="alert" hidden></p>
+              <button type="submit" id="save-correction" disabled>Simpan koreksi</button>
+            </form>
+          </section>
+        </aside>
+      </div>
+      <section class="surface movement-panel" aria-labelledby="movement-title">
+        <div class="section-head movement-head">
+          <div><h2 id="movement-title">Riwayat pergerakan stok</h2><p id="movement-caption">Hingga 100 perubahan terbaru.</p></div>
+          <form id="movement-filters">
+            <label class="filter"><span>Cari di riwayat stok</span><input name="q" type="search" maxlength="90" placeholder="Nama produk atau SKU"></label>
+            <label class="filter"><span id="movement-kind-label">Jenis perubahan</span><select name="kind" aria-labelledby="movement-kind-label">
+              <option value="">Semua jenis</option><option value="restock">Restok</option><option value="sale">Penjualan</option><option value="correction">Koreksi</option>
+            </select></label>
+            <button type="submit">Terapkan</button>
+            <a class="button-link" id="stock-export" href="/api/data?view=stock&amp;format=csv" download>Unduh CSV</a>
+          </form>
+        </div>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="Tabel pergerakan stok">
+          <table class="movement-table">
+            <thead><tr><th scope="col">Waktu</th><th scope="col">Produk</th><th scope="col">Jenis dan referensi</th><th scope="col" class="number">Perubahan</th><th scope="col" class="number">Sebelum</th><th scope="col" class="number">Sesudah</th></tr></thead>
+            <tbody id="movement-list"><tr><td colspan="6" class="empty">Memuat perubahan stok…</td></tr></tbody>
+          </table>
+        </div>
+      </section>
+      <section class="surface movement-panel sales" aria-labelledby="restock-history-title">
+        <div class="section-head"><div><h2 id="restock-history-title">Nota restok</h2><p>20 nota terakhir.</p></div></div>
+        <div id="restock-history"><p class="empty">Memuat nota…</p></div>
+      </section>
+    </section>
+    <section id="dashboard-screen" hidden>
+      <div class="page-title">
+        <div><h1>Dashboard penjualan</h1><p>Ringkasan penjualan dan persediaan.</p></div>
+        <div class="dashboard-controls">
+          <label class="filter"><span id="dashboard-days-label">Periode grafik</span><select id="dashboard-days" aria-labelledby="dashboard-days-label">
+            <option value="7">7 hari</option><option value="30">30 hari</option>
+          </select></label>
+          <a class="button-link" id="dashboard-export" href="/api/data?view=dashboard&amp;days=7&amp;format=csv" download>Unduh CSV</a>
+        </div>
+      </div>
+      <div class="demo-toolbar surface" id="dashboard-demo" hidden>
+        <div><strong>Contoh penjualan</strong><p class="hint">Tambahkan sembilan transaksi untuk mencoba grafik dan ekspor.</p></div>
+        <button type="button" id="load-demo-sales">Muat transaksi contoh</button>
+      </div>
+      <p id="dashboard-status" class="status section-status" role="status" hidden></p>
+      <p id="dashboard-error" class="error-text section-status" role="alert" hidden></p>
+      <div id="dashboard-content" aria-live="polite"><p class="surface empty">Memuat ringkasan…</p></div>
+    </section>
+    <p id="status" class="status" role="status" hidden></p>
+    <noscript><p class="status">Aktifkan JavaScript untuk mengelola stok dan mencatat transaksi.</p></noscript>
+  </main>
+  <dialog id="product-dialog" aria-labelledby="form-title">
+    <form id="product-form">
+      <h2 id="form-title">Tambah produk</h2>
+      <div class="fields">
+        <label class="filter"><span>SKU</span><input name="sku" required minlength="2" maxlength="20" pattern="[A-Za-z0-9\-]+" placeholder="BRG-010"></label>
+        <label class="filter"><span id="form-category-label">Kategori</span><select name="category" aria-labelledby="form-category-label"><option>Sembako</option><option>Makanan</option><option>Minuman</option><option>Rumah tangga</option><option>Lainnya</option></select></label>
+        <label class="filter wide"><span>Nama produk</span><input name="name" required minlength="2" maxlength="90"></label>
+        <label class="filter"><span>Harga (Rp)</span><input name="price" type="number" min="1" max="100000000" step="1" required></label>
+        <label class="filter" id="initial-stock"><span>Stok awal</span><input name="stock" type="number" min="0" max="999999" step="1" value="0" required></label>
+      </div>
+      <p class="hint" id="edit-stock-hint" hidden>Ubah jumlah persediaan lewat menu Restok.</p>
+      <p class="error-text" id="form-error" role="alert" hidden></p>
+      <div class="form-actions">
+        <button type="button" id="archive" class="danger" hidden>Arsipkan</button>
+        <button type="button" id="cancel-product">Batal</button>
+        <button type="submit" class="primary" id="save-product">Simpan produk</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="supplier-dialog" aria-labelledby="supplier-form-title">
+    <form id="supplier-form">
+      <h2 id="supplier-form-title">Tambah supplier</h2>
+      <div class="fields">
+        <label class="filter wide"><span>Nama supplier</span><input name="name" minlength="2" maxlength="90" required></label>
+        <label class="filter wide"><span>Kontak (opsional)</span><input name="contact" maxlength="100"></label>
+      </div>
+      <p id="supplier-error" class="error-text" role="alert" hidden></p>
+      <div class="form-actions">
+        <button type="button" id="cancel-supplier">Batal</button>
+        <button type="submit" class="primary">Simpan supplier</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>
